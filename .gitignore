@@ -1,0 +1,4 @@
+.claude/
+.DS_Store
+apps/pixelslim/store/stage/
+apps/pixelslim/store/out/

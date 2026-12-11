@@ -1,0 +1,49 @@
+name: PixelSlim Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["pixelslim-v*"]
+
+defaults:
+  run:
+    working-directory: apps/pixelslim
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/pixelslim/pnpm-lock.yaml
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/pixelslim/src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build release exe
+        run: pnpm tauri build --no-bundle
+
+      - name: Run Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --release
+
+      - name: Package MSIX
+        shell: pwsh
+        run: ./store/package-msix.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixelslim-msix
+          path: apps/pixelslim/store/out/*.msix
